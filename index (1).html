@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173f35">
+<title>HSC Study Tracker</title>
+<style>
+:root{color-scheme:light;--green:#176b50;--bg:#f4f7f5;--card:#fff;--muted:#68756f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,"Noto Sans Bengali",sans-serif;color:#18231e}
+main{max-width:760px;margin:auto;padding:18px 14px 40px}
+h1{font-size:26px;margin:5px 0}h2{font-size:19px;margin:0}
+.sub{color:var(--muted);font-size:14px;margin:4px 0 16px}
+.card{background:var(--card);border:1px solid #e1e9e4;border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #153d2b0a}
+.overall{background:#e8f2ed}.big{font-size:32px;font-weight:750;color:var(--green)}
+.track{height:10px;background:#dce6e0;border-radius:20px;overflow:hidden;margin:9px 0}
+.fill{height:100%;background:var(--green);width:0;transition:width .2s}
+.stats{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.subjectStat{border:1px solid #e1e9e4;border-radius:12px;padding:10px;background:white}
+.subjectStat strong{display:block;font-size:14px}.subjectStat b{font-size:22px;color:var(--green)}
+.subject{padding:0;overflow:hidden}.subjectHead{padding:14px 15px;background:#edf4f0}
+.subjectHead p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.paper{padding:13px 15px}.paper h3{font-size:15px;margin:0 0 9px}
+.chapter{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #edf0ee;font-size:14px;line-height:1.55}
+.chapter:last-child{border:0}.chapter input{width:19px;height:19px;accent-color:var(--green);flex:none;margin:2px 0 0}
+button{border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:650;cursor:pointer}
+.reset{background:#fff0ef;color:#a52d27;border:1px solid #f0d1ce;width:100%;margin-top:8px}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+@media(min-width:600px){main{padding-top:28px}.chapter{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<h1>HSC Study Tracker 📚</h1>
+<p class="sub">Physics · Chemistry · Biology · Higher Mathematics</p>
+<section class="card overall">
+  <div class="stats"><strong>সর্বমোট অগ্রগতি</strong><strong id="overallText">0%</strong></div>
+  <div class="big" id="overallPct">0%</div>
+  <div class="track"><div class="fill" id="overallBar"></div></div>
+  <div class="stats"><span id="doneCount">০টি অধ্যায় সম্পন্ন</span><span id="leftCount">০টি বাকি</span></div>
+</section>
+<section class="grid" id="subjectStats"></section>
+<div id="subjects"></div>
+<section class="card">
+<button class="reset" id="resetBtn">সব টিক মুছে Reset</button>
+<p class="note">টিকগুলো এই ডিভাইসের ব্রাউজারে স্বয়ংক্রিয়ভাবে সেভ হবে। একই ব্রাউজার থেকে আবার খুললে অগ্রগতি থাকবে। ব্রাউজারের data/site data মুছলে অগ্রগতি হারাতে পারে।</p>
+</section>
+</main>
+<script>
+const subjects = [
+ {key:"physics",name:"Physics",bn:"পদার্থবিজ্ঞান",p1:["ভৌতজগৎ ও পরিমাপ","ভেক্টর","গতিবিদ্যা","নিউটনীয় বলবিদ্যা","কাজ, শক্তি ও ক্ষমতা","মহাকর্ষ ও অভিকর্ষ","পদার্থের গাঠনিক ধর্ম","পর্যাবৃত্ত গতি","তরঙ্গ","আদর্শ গ্যাস ও গ্যাসের গতিতত্ত্ব"],p2:["তাপগতিবিদ্যা","স্থির তড়িৎ","চল তড়িৎ","তড়িৎ প্রবাহের চৌম্বক ক্রিয়া ও চুম্বকত্ব","তাড়িতচৌম্বক আবেশ ও পরিবর্তী প্রবাহ","জ্যামিতিক আলোকবিজ্ঞান","ভৌত আলোকবিজ্ঞান","আধুনিক পদার্থবিজ্ঞানের সূচনা","পরমাণুর মডেল ও নিউক্লীয় পদার্থবিজ্ঞান","সেমিকন্ডাক্টর ও ইলেকট্রনিক্স","জ্যোতির্বিজ্ঞান"]},
+ {key:"chemistry",name:"Chemistry",bn:"রসায়ন",p1:["ল্যাবরেটরির নিরাপদ ব্যবহার","গুণগত রসায়ন","মৌলের পর্যায়বৃত্ত ধর্ম ও রাসায়নিক বন্ধন","রাসায়নিক পরিবর্তন","কর্মমুখী রসায়ন"],p2:["পরিবেশ রসায়ন","জৈব রসায়ন","পরিমাণগত রসায়ন","তড়িৎ রসায়ন","অর্থনৈতিক রসায়ন"]},
+ {key:"biology",name:"Biology",bn:"জীববিজ্ঞান",p1:["কোষ ও এর গঠন","কোষ বিভাজন","কোষ রসায়ন","অণুজীব","শৈবাল ও ছত্রাক","ব্রায়োফাইটা ও টেরিডোফাইটা","নগ্নবীজী ও আবৃতবীজী উদ্ভিদ","টিস্যু ও টিস্যুতন্ত্র","উদ্ভিদ শারীরতত্ত্ব","উদ্ভিদ প্রজনন","জীবপ্রযুক্তি","জীবের পরিবেশ, বিস্তার ও সংরক্ষণ"],p2:["প্রাণীর বিভিন্নতা ও শ্রেণিবিন্যাস","প্রাণীর পরিচিতি","পরিপাক ও শোষণ","রক্ত ও সঞ্চালন","শ্বসন ও শ্বাসক্রিয়া","বর্জ্য ও নিষ্কাশন","চলন ও অঙ্গচালনা","সমন্বয় ও নিয়ন্ত্রণ","মানব জীবনের ধারাবাহিকতা","মানবদেহের প্রতিরক্ষা","জিনতত্ত্ব ও বিবর্তন","প্রাণীর আচরণ"]},
+ {key:"math",name:"Higher Mathematics",bn:"উচ্চতর গণিত",p1:["ম্যাট্রিক্স ও নির্ণায়ক","ভেক্টর","সরলরেখা","বৃত্ত","বিন্যাস ও সমাবেশ","ত্রিকোণমিতিক অনুপাত","সংযুক্ত কোণের ত্রিকোণমিতিক অনুপাত","ফাংশন ও ফাংশনের লেখচিত্র","অন্তরীকরণ","যোগজীকরণ"],p2:["বাস্তব সংখ্যা ও অসমতা","যোগাশ্রয়ী প্রোগ্রাম","জটিল সংখ্যা","বহুপদী ও বহুপদী সমীকরণ","দ্বিপদী বিস্তৃতি","কণিক","বিপরীত ত্রিকোণমিতিক ফাংশন","স্থিতিবিদ্যা","সমতলে বস্তুকণার গতি","বিস্তার পরিমাপ ও সম্ভাবনা"]}
+];
+const STORE="hsc-tracker-progress-v1";
+let state={};
+try{state=JSON.parse(localStorage.getItem(STORE)||"{}")||{}}catch(e){state={}}
+function isDone(key,paper,index){return !!(state[key]&&state[key][paper]&&state[key][paper][index])}
+function save(){localStorage.setItem(STORE,JSON.stringify(state));renderStats()}
+function renderStats(){
+ let total=0,done=0;const stats=document.getElementById("subjectStats");stats.innerHTML="";
+ subjects.forEach(s=>{
+  const count=s.p1.length+s.p2.length;let d=0;
+  ["p1","p2"].forEach(p=>s[p].forEach((_,i)=>{if(isDone(s.key,p,i))d++}));
+  total+=count;done+=d;
+  const el=document.createElement("div");el.className="subjectStat";
+  el.innerHTML=`<strong>${s.name}</strong><b>${Math.round(d/count*100)}%</b><div class="track"><div class="fill" style="width:${d/count*100}%"></div></div><span class="note">${d}/${count} অধ্যায়</span>`;
+  stats.appendChild(el);
+ });
+ const pct=total?Math.round(done/total*100):0;
+ document.getElementById("overallPct").textContent=pct+"%";
+ document.getElementById("overallText").textContent=pct+"%";
+ document.getElementById("overallBar").style.width=pct+"%";
+ document.getElementById("doneCount").textContent=done+"টি অধ্যায় সম্পন্ন";
+ document.getElementById("leftCount").textContent=(total-done)+"টি বাকি";
+}
+function render(){
+ const root=document.getElementById("subjects");root.innerHTML="";
+ subjects.forEach(s=>{
+  const card=document.createElement("section");card.className="card subject";
+  const head=document.createElement("div");head.className="subjectHead";
+  head.innerHTML=`<h2>${s.name}</h2><p>${s.bn}</p>`;card.appendChild(head);
+  [["p1","১ম পত্র"],["p2","২য় পত্র"]].forEach(([paper,label])=>{
+   const wrap=document.createElement("div");wrap.className="paper";
+   const h=document.createElement("h3");h.textContent=label;wrap.appendChild(h);
+   s[paper].forEach((chapter,i)=>{
+    const row=document.createElement("label");row.className="chapter";
+    const input=document.createElement("input");input.type="checkbox";input.checked=isDone(s.key,paper,i);
+    input.addEventListener("change",()=>{state[s.key]??={};state[s.key][paper]??={};state[s.key][paper][i]=input.checked;save()});
+    const span=document.createElement("span");span.textContent=(i+1)+". "+chapter;
+    row.append(input,span);wrap.appendChild(row);
+   });
+   card.appendChild(wrap);
+  });
+  root.appendChild(card);
+ });
+ renderStats();
+}
+document.getElementById("resetBtn").addEventListener("click",()=>{
+ if(confirm("সব বিষয়ের সব টিক মুছে ফেলতে চাও?")){state={};save();render()}
+});
+render();
+</script>
+</body>
+</html>
